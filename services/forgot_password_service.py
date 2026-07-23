@@ -25,7 +25,7 @@ def forgot_password(email,db):
     
     user.reset_token=reset_token
     user.reset_token_expire_at=reset_token_expire_at
-    db.commit()
+    
     
     IP_ADDRESS=os.getenv("IP_ADDRESS")
     reset_link=f"{IP_ADDRESS}:8000/reset_password?token={reset_token}"
@@ -40,18 +40,28 @@ This link expires in 5 minutes.
 """
     msg.set_content(body)
     msg["From"]="mamtachoudhary7764@gmail.com"
-    msg["TO"]=email
-    msg["subjet"]="password Reset Request"
+    msg["To"]=email
+    msg["Subject"]="password Reset Request"
     
-    server=smtplib.SMTP("smtp.gmail.com",587)
-    server.starttls()
+    server=None
+    try:
+        server=smtplib.SMTP("smtp.gmail.com",587)
+        server.starttls()
+        
+        server.login(msg["From"],app_password)
+        server.send_message(msg)
     
-    server.login(msg["From"],app_password)
-    server.send_message(msg)
-    server.quit()
-    
-    return{"message":"password reset link sent successfully please check your email"}
-    
+        db.commit()
+        return{"message":"password reset link sent successfully please check your email"}
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="unable to send email"
+        )
+    finally:
+        if server:
+            server.quit()
     
     
     

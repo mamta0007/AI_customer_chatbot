@@ -6,11 +6,11 @@ def logout(refresh_token,db,current_user):
                                  Token.user_id==current_user.id
                                  ).first()
     if not token:
-        raise HTTPException(status_code=404,detail="refresh token not found")
+        raise HTTPException(status_code=401,detail="refresh token not found")
     
     
     db.delete(token)
     db.commit()
     
-    return{"message":"logged out successfully"}
+    return{"message":"Logged out successfully"}
     

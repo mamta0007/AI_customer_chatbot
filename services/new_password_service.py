@@ -1,6 +1,6 @@
 from fastapi import HTTPException
 from models.user import User
-from datetime import datetime
+from datetime import datetime,timezone
 from utils.password import hash_password,verify_password
 
 def new_password(token,password,db):
@@ -9,7 +9,7 @@ def new_password(token,password,db):
     if not user:
         raise HTTPException(status_code=401,detail="invalid token")
     
-    if datetime.utcnow()>user.reset_token_expire_at:
+    if user.expire_at is None or datetime.now(timezone.utc)>user.reset_token_expire_at:
         raise HTTPException(status_code=401,detail="token is expired")
     
     #new password should not be same as old

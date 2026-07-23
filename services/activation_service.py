@@ -1,6 +1,7 @@
 from models.user import User
 from fastapi import HTTPException
-from datetime import datetime
+from datetime import datetime,timezone
+
 def activation(token,db):
     
     user=db.query(User).filter(User.activation_token==token).first()
@@ -8,7 +9,7 @@ def activation(token,db):
     if not user:
         raise HTTPException(status_code=400,detail="invalid token")
     
-    if datetime.utcnow()>user.expire_at:
+    if user.expire_at is None or datetime.now(timezone.utc)>user.expire_at:
         raise HTTPException(status_code=400,detail="token expired")
     
     user.status=True

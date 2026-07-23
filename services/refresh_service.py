@@ -1,25 +1,31 @@
 from models.token import Token
 from fastapi import HTTPException 
-from utils.jwt import verify_token,jwt,create_access_token,create_refresh_token
+from utils.jwt import verify_token,create_access_token,create_refresh_token
 from models.user import User
 from dotenv import load_dotenv
 import os
 
 load_dotenv()
 
-SECRET_KEY=os.getenv("SECRET_KEY")
-ALGORITHM="HS256"
+
 def refresh_token(token,db):
     
     db_token=db.query(Token).filter(Token.token==token).first()
     
-    if not token:
+    if not db_token:
         raise HTTPException(status_code=401,detail="invalid token")
     
     #verify token
-    payload=jwt.decode(db_token.token,SECRET_KEY,algorithms=[ALGORITHM])
+    try:
+        payload=verify_token(db_token.token)
+        user_id=payload.get("sub")
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="token is expire or invalid"
+        )
     
-    user_id=payload.get("sub")
+    
      
     if not user_id:
         raise HTTPException(status_code=401,detail="invalid token")
@@ -31,15 +37,17 @@ def refresh_token(token,db):
     
     db.delete(db_token)
     
-    new_access_token=create_access_token({"sub":user.id})
+    new_access_token=create_access_token({"sub":str(user.id),
+                                          "role":user.role.value})
     
-    new_refresh_token=create_refresh_token({"sub":user.id})
+    new_refresh_token=create_refresh_token({"sub":str(user.id),
+                                            "role":user.role.value})
     
     token=Token(token=new_refresh_token,user_id=user.id)
     
     db.add(token)
     db.commit()
-    db.refresh(token)
+    
     
     return {"access_token":new_access_token,
             "refresh_token":new_refresh_token,

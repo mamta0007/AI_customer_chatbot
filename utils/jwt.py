@@ -1,6 +1,7 @@
 from jose import jwt
 from datetime import datetime,timedelta
 from dotenv import load_dotenv
+from fastapi import HTTPException
 import os
 
 load_dotenv()
@@ -30,7 +31,13 @@ def verify_token(token:str):
         return payload
         
     except jwt.ExpiredSignatureError:
-        raise Exception("token has expired")
-    except jwt.JWTError:
-        raise Exception("invalid token")
+        raise HTTPException(
+            status_code=401,
+            detail="Token has expired"
+        )
 
+    except jwt.JWTError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )

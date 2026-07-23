@@ -29,8 +29,8 @@ This link expires in 5 minutes.
         server.send_message(msg)
         server.quit()
         
-    except Exception as e:
-        raise HTTPException(status_code=500,detail=f"email failed {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=500,detail="unable to send email")
     
     return {"message":"activation email send successfully"}
         
