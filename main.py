@@ -15,6 +15,7 @@ from routers.faq_router import router as faq_router
 from routers.get_faq_router import router as get_faq_router
 from routers.delete_faq_router import router as delete_faq_router
 from routers.update_faq_router import router as update_faq_router
+from routers.ticket_router import router as ticket_router
 app=FastAPI()
 
 Base.metadata.create_all(bind=engine)
@@ -33,6 +34,10 @@ app.include_router(faq_router)
 app.include_router(get_faq_router)
 app.include_router(delete_faq_router)
 app.include_router(update_faq_router)
+app.include_router(ticket_router)
+
+
+
 
 app.include_router(logout_router)
 

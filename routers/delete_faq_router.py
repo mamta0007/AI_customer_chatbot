@@ -29,24 +29,28 @@ def delete_faq_api(
 
 
     # Delete PostgreSQL
-    db.delete(faq)
-    db.commit()
-
-     # Delete Qdrant vector
-    client.delete(
-    collection_name=COLLECTION_NAME,
-    points_selector=Filter(
-        must=[
-            FieldCondition(
-                key="faq_id",
-                match=MatchValue(
-                    value=faq_id
-                )
+    try:
+        client.delete(
+            collection_name=COLLECTION_NAME,
+            points_selector=Filter(
+                must=[
+                    FieldCondition(
+                        key="metadata.faq_id",
+                        match=MatchValue(value=faq_id)
+                    )
+                ]
             )
-        ]
-    )
-)
+        )
+        
+        db.delete(faq)
+        db.commit()
 
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to delete FAQ"
+        )
 
     return {
         "message":"FAQ deleted successfully"

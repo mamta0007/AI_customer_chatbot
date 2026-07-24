@@ -17,7 +17,7 @@ Question:
 {question}
 
 Answer using only the provided context.
-If the answer is not available, say you don't know.
+If the answer is not available, say it's out of the context.
 """
 
     response = client.chat.completions.create(

@@ -12,6 +12,6 @@ router = APIRouter()
 def chat_api(
     data: ChatRequest,
     db: Session = Depends(get_db),
-    current_user:User=Depends(require_roles("admin"))
+    current_user:User=Depends(require_roles("customer", "admin"))
 ):
     return chat(data.question, db,current_user)

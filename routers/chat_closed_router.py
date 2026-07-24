@@ -7,7 +7,7 @@ from utils.role import require_roles
 
 router=APIRouter()
 
-@router.get("/chat-closed")
+@router.put("/chat-closed")
 def chat_closed_api( db:Session=Depends(get_db), 
                     current_user:User=Depends(require_roles("admin"))):
     return close_chat( db, current_user)

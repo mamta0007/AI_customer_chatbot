@@ -14,7 +14,8 @@ router = APIRouter()
 @router.get("/show-faq")
 def get_faq(
     category:str | None = None,
-    db:Session = Depends(get_db)
+    db:Session = Depends(get_db),
+    current_user:User=Depends(require_roles("admin"))
 ):
 
     query = db.query(FAQ)

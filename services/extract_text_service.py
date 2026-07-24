@@ -13,7 +13,7 @@ def extract_text(file,extension):
         doc=Document(file.file)
         text=""
         for para in doc.paragraphs:
-            text+=para.text
+            text+=para.text+ "\n"
         return text
     
     elif extension =="txt":

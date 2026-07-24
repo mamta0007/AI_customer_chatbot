@@ -1,27 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from db.session import get_db
 from models.user import User
 from models.faq import FAQ
 from schemas.faq_schema import FAQUpdate
 from utils.role import require_roles
+from qdrant_client.models import PointStruct
 
 from vectorstore.faq_db import (
     client,
     COLLECTION_NAME,
-    faq_store
-)
-
-from qdrant_client.models import (
-    Filter,
-    FieldCondition,
-    MatchValue
-)
-
+    embedding_model )
 
 router = APIRouter()
-
 
 @router.put("/update-faq/{faq_id}")
 def update_faq(
@@ -51,40 +42,27 @@ def update_faq(
 
     db.commit()
     db.refresh(faq)
-
-
-
-    # Delete old vector from Qdrant
-
-    client.delete(
-        collection_name=COLLECTION_NAME,
-        points_selector=Filter(
-            must=[
-                FieldCondition(
-                    key="faq_id",
-                    match=MatchValue(
-                        value=faq_id
-                    )
-                )
-            ]
-        )
-    )
-
-
-
-    # Add updated vector
-
-    faq_store.add_texts(
-        texts=[
-            data.question
-        ],
-        metadatas=[
-            {
-                "faq_id": faq_id,
-                "answer": data.answer
+    
+    vector = embedding_model.embed_query(data.question)
+    
+    client.upsert(
+    collection_name=COLLECTION_NAME,
+    points=[
+        PointStruct(
+            id=faq.id,          # Same as FAQ ID
+            vector=vector,
+            payload={
+                "faq_id": faq.id,
+                "question": data.question,
+                "answer": data.answer,
+                "category": data.category
             }
-        ]
-    )
+        )
+    ]
+)
+
+
+
 
 
     return {
