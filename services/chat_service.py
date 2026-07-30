@@ -76,7 +76,7 @@ def chat(question, db, current_user):
                 
         
 
-        if top_score < 0.60:
+        if top_score < 0.50:
             
             analysis = analyze_ticket(english_question)
 
