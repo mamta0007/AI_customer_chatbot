@@ -305,7 +305,7 @@
 
   const messages = el("messages");
 
-  function addMessage({ role, text, source, ticket }) {
+  function addMessage({ role, text, source, ticketId }) {
     const empty = messages.querySelector(".empty-state");
     if (empty) empty.remove();
 
@@ -324,10 +324,10 @@
     bubble.textContent = text;
     wrap.appendChild(bubble);
 
-    if (ticket) {
+    if (ticketId) {
       const note = document.createElement("div");
       note.className = "ticket-note";
-      note.textContent = `Ticket ${ticket.id ? "#" + ticket.id : ""} opened — ${ticket.category || "uncategorized"} · ${ticket.priority || "normal"} priority`;
+      note.textContent = `Ticket #${ticketId} opened — check "My tickets" for details`;
       wrap.appendChild(note);
     }
 
@@ -345,14 +345,13 @@
     input.disabled = true;
     try {
       const data = await api("/chat", { method: "POST", body: { question } });
-      const source = data.source || (data.ticket ? "TICKET" : "RAG");
       addMessage({
         role: "ai",
-        text: data.answer || data.message || "No answer returned.",
-        source,
-        ticket: data.ticket || null,
+        text: data.answer || "No answer returned.",
+        source: data.source || "AI",
+        ticketId: data.ticket_id || null,
       });
-      if (data.ticket) showToast("A support ticket was created for this issue.");
+      if (data.ticket_id) showToast("A support ticket was created for this issue.");
     } catch (err) {
       addMessage({ role: "ai", text: "Something went wrong: " + err.message, source: "ERROR" });
     } finally {

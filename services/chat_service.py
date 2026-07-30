@@ -75,8 +75,8 @@ def chat(question, db, current_user):
             top_doc, top_score = results[0]
                 
         
-        
-        if top_score < 0.70:
+
+        if top_score < 0.60:
             
             analysis = analyze_ticket(english_question)
 
@@ -115,7 +115,7 @@ def chat(question, db, current_user):
             )
 
             source = "RAG"
-
+    print("RAG Score:", top_score)
     # Translate answer back to customer's language
     if language != "en":
         answer = translate_from_english(

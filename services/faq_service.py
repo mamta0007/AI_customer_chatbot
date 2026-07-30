@@ -19,7 +19,7 @@ def search_faq(question, db):
 
     print("FAQ Score:", score)
 
-    if score < 0.8:
+    if score < 0.7:
         return None
 
     return {
