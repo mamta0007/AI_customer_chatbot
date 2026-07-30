@@ -52,10 +52,12 @@ def update_faq(
             id=faq.id,          # Same as FAQ ID
             vector=vector,
             payload={
-                "faq_id": faq.id,
-                "question": data.question,
-                "answer": data.answer,
-                "category": data.category
+                "page_content": data.question,
+                "metadata": {
+                    "faq_id": faq.id,
+                    "question": data.question,
+                    "answer": data.answer,
+                    "category": data.category}
             }
         )
     ]

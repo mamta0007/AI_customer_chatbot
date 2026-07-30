@@ -17,6 +17,13 @@ def upload(file, db, current_user):
 
     # File extension check
     extension = file.filename.split(".")[-1].lower()
+    
+    existing_file=db.query(Upload).filter(Upload.file_name==file.filename).first()
+    
+    if existing_file:
+        raise HTTPException(status_code=409,detail="file already uploaded")
+    
+ 
 
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -54,16 +61,18 @@ def upload(file, db, current_user):
 
 
     # Save  metadata
-    upload=Upload(
+    new_upload=Upload(
         file_name=file.filename,
         file_type=extension,
         user_id=current_user.id
     )
 
 
-    db.add(upload)
+    db.add(new_upload)
     db.commit()
-    db.refresh(upload)
+    db.refresh(new_upload)
+    
+   
 
 
     return {

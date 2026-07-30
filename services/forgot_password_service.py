@@ -1,7 +1,7 @@
 from models.user import User
 from fastapi import HTTPException
 import secrets
-from datetime import datetime,timedelta
+from datetime import datetime,timedelta,timezone
 import smtplib
 from email.message import EmailMessage
 import os
@@ -21,14 +21,14 @@ def forgot_password(email,db):
         raise HTTPException(status_code=403,detail="please verify your email first.")
     
     reset_token=secrets.token_urlsafe(32)
-    reset_token_expire_at=datetime.utcnow()+timedelta(minutes=5)
+    reset_token_expire_at=datetime.now(timezone.utc) + timedelta(minutes=5)
     
     user.reset_token=reset_token
     user.reset_token_expire_at=reset_token_expire_at
     
     
     IP_ADDRESS=os.getenv("IP_ADDRESS")
-    reset_link=f"{IP_ADDRESS}:8000/reset_password?token={reset_token}"
+    reset_link=f"{IP_ADDRESS}:5500?token={user.reset_token}"
     app_password=os.getenv("APP_PASSWORD")
     msg=EmailMessage()
     body= f"""

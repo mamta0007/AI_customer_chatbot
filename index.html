@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Helpdesk — AI Support Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◧</span>
+      <span class="brand-text">Helpdesk<span class="brand-accent">.console</span></span>
+    </div>
+
+    <div class="conn">
+      <button id="settingsBtn" class="conn-btn" title="API connection settings">
+        <span class="dot" id="connDot"></span>
+        <span id="connLabel">api.192.168.1.51</span>
+      </button>
+    </div>
+
+    <div class="who" id="whoBox" hidden>
+      <span class="role-chip" id="roleChip">customer</span>
+      <span id="whoEmail"></span>
+      <button id="logoutBtn" class="ghost-btn">Log out</button>
+    </div>
+  </header>
+
+  <!-- ===== Settings drawer ===== -->
+  <div class="drawer" id="settingsDrawer" hidden>
+    <div class="drawer-panel">
+      <h3>Connection</h3>
+      <p class="hint">This console talks to your FastAPI backend. Set the base URL it should call.</p>
+      <label>API base URL</label>
+      <input id="apiBaseInput" type="text" value="http://192.168.1.51:8000" spellcheck="false" />
+      <div class="drawer-actions">
+        <button id="saveApiBase" class="primary-btn">Save</button>
+        <button id="closeDrawer" class="ghost-btn">Close</button>
+      </div>
+      <p class="status-line" id="pingStatus"></p>
+    </div>
+  </div>
+
+  <!-- ===== Reset password screen (shown when URL has ?token=...) ===== -->
+  <main class="auth-screen" id="resetScreen" hidden>
+    <div class="auth-card">
+      <div class="tabs">
+        <button class="tab active" type="button">Reset password</button>
+      </div>
+      <form class="tab-panel active" id="resetForm" data-panel="reset">
+        <label>New password</label>
+        <input type="password" name="password" required placeholder="At least 6 characters" />
+        <label>Confirm new password</label>
+        <input type="password" name="confirm_password" required placeholder="Re-enter new password" />
+        <button type="submit" class="primary-btn wide">Set new password</button>
+        <p class="form-msg" id="resetMsg"></p>
+      </form>
+    </div>
+  </main>
+
+  <!-- ===== Auth screen ===== -->
+  <main class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="tabs">
+        <button class="tab active" data-tab="login">Log in</button>
+        <button class="tab" data-tab="register">Create account</button>
+        <button class="tab" data-tab="forgot">Forgot password</button>
+      </div>
+
+      <!-- Login -->
+      <form class="tab-panel active" id="loginForm" data-panel="login">
+        <label>Email</label>
+        <input type="email" name="email" required placeholder="you@company.com" />
+        <label>Password</label>
+        <input type="password" name="password" required placeholder="••••••••" />
+        <button type="submit" class="primary-btn wide">Log in</button>
+        <p class="form-msg" id="loginMsg"></p>
+      </form>
+
+      <!-- Register -->
+      <form class="tab-panel" id="registerForm" data-panel="register">
+        <label>Full name</label>
+        <input type="text" name="name" required placeholder="Jane Doe" />
+        <label>Email</label>
+        <input type="email" name="email" required placeholder="you@company.com" />
+        <label>Password</label>
+        <input type="password" name="password" required placeholder="At least 6 characters" />
+        <label>Confirm password</label>
+        <input type="password" name="confirm_password" required placeholder="Re-enter your password" />
+        <button type="submit" class="primary-btn wide">Create account</button>
+        <p class="form-msg" id="registerMsg"></p>
+      </form>
+
+      <!-- Forgot password -->
+      <form class="tab-panel" id="forgotForm" data-panel="forgot">
+        <label>Email</label>
+        <input type="email" name="email" required placeholder="you@company.com" />
+        <button type="submit" class="primary-btn wide">Send reset link</button>
+        <p class="form-msg" id="forgotMsg"></p>
+      </form>
+    </div>
+  </main>
+
+  <!-- ===== App shell ===== -->
+  <div class="app-shell" id="appShell" hidden>
+
+    <nav class="sidenav">
+      <button class="nav-item active" data-view="chat">
+        <span class="nav-ico">◔</span> Chat
+      </button>
+      <button class="nav-item" data-view="tickets">
+        <span class="nav-ico">▤</span> My tickets
+      </button>
+      <button class="nav-item admin-only" data-view="faqs" hidden>
+        <span class="nav-ico">?</span> FAQs
+      </button>
+      <button class="nav-item admin-only" data-view="kb" hidden>
+        <span class="nav-ico">⇪</span> Knowledge base
+      </button>
+      <button class="nav-item admin-only" data-view="agents" hidden>
+        <span class="nav-ico">＋</span> Agents
+      </button>
+    </nav>
+
+    <!-- ===== Chat view ===== -->
+    <section class="view active" id="view-chat">
+      <div class="chat-wrap">
+        <div class="messages" id="messages">
+          <div class="empty-state">
+            <p class="eyebrow">Start of conversation</p>
+            <h2>Ask anything. We'll answer from FAQs, search the knowledge base, or open a ticket.</h2>
+          </div>
+        </div>
+        <form class="composer" id="chatForm">
+          <input type="text" id="chatInput" placeholder="Describe your issue…" autocomplete="off" required />
+          <button type="button" id="endChatBtn" class="ghost-btn">End chat</button>
+          <button type="submit" class="primary-btn">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== Tickets view ===== -->
+    <section class="view" id="view-tickets">
+      <div class="view-head">
+        <h2>My tickets</h2>
+        <button id="refreshTickets" class="ghost-btn">Refresh</button>
+      </div>
+      <div class="ticket-list" id="ticketList">
+        <p class="hint">No tickets loaded yet.</p>
+      </div>
+    </section>
+
+    <!-- ===== FAQs view (admin) ===== -->
+    <section class="view" id="view-faqs">
+      <div class="view-head">
+        <h2>FAQs</h2>
+        <button id="refreshFaqs" class="ghost-btn">Refresh</button>
+      </div>
+
+      <form class="inline-form" id="faqForm">
+        <input type="text" id="faqQuestion" placeholder="Question" required />
+        <input type="text" id="faqAnswer" placeholder="Answer" required />
+        <input type="text" id="faqCategory" placeholder="Category" required />
+        <button type="submit" class="primary-btn">Add FAQ</button>
+      </form>
+      <p class="form-msg" id="faqMsg"></p>
+
+      <div class="faq-list" id="faqList">
+        <p class="hint">No FAQs loaded yet.</p>
+      </div>
+    </section>
+
+    <!-- ===== Knowledge base view (admin) ===== -->
+    <section class="view" id="view-kb">
+      <div class="view-head">
+        <h2>Knowledge base</h2>
+      </div>
+      <form class="inline-form" id="kbForm">
+        <input type="file" id="kbFile" accept=".pdf,.docx,.txt" required />
+        <button type="submit" class="primary-btn">Upload PDF</button>
+      </form>
+      <p class="form-msg" id="kbMsg"></p>
+      <p class="hint">Uploaded PDF, DOCX, or TXT files are chunked and embedded automatically, then become searchable through RAG.</p>
+
+      <div class="faq-list" id="kbFileList"></div>
+    </section>
+
+    <!-- ===== Agents view (admin) ===== -->
+    <section class="view" id="view-agents">
+      <div class="view-head">
+        <h2>Agents</h2>
+      </div>
+      <form class="inline-form" id="agentForm">
+        <input type="text" id="agentName" placeholder="Full name" required />
+        <input type="email" id="agentEmail" placeholder="Email" required />
+        <input type="password" id="agentPassword" placeholder="Temporary password" required />
+        <input type="password" id="agentConfirmPassword" placeholder="Confirm password" required />
+        <button type="submit" class="primary-btn">Create agent</button>
+      </form>
+      <p class="form-msg" id="agentMsg"></p>
+    </section>
+
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

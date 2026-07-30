@@ -2,7 +2,7 @@ from models.user import User
 from fastapi import HTTPException
 from utils.password import hash_password
 import secrets
-from datetime import datetime,timedelta
+from datetime import datetime,timedelta,timezone
 from .send_activation_link_service import send_activation_link
 from .resend_activation_email_service import resend_activation_link
 def register(register_data,db):
@@ -24,7 +24,7 @@ def register(register_data,db):
     hashed_password=hash_password(register_data.password)
     
     token=secrets.token_urlsafe(32)
-    expire_at=datetime.utcnow()+timedelta(minutes=5)
+    expire_at=datetime.now(timezone.utc) + timedelta(minutes=5)
     
     user=User(name=register_data.name,email=register_data.email,password=hashed_password,status=False,activation_token=token,expire_at=expire_at)
     db.add(user)

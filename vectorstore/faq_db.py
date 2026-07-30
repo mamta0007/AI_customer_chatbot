@@ -39,10 +39,12 @@ def save_faq(question, answer, faq_id,category):
                     id=faq_id,
                     vector=vector,
                     payload={
+                        "page_content": question,
+                    "metadata": {
                         "faq_id": faq_id,
                         "question": question,
                         "answer": answer,
-                        "category": category
+                        "category": category  }
                     }
                 )
             ]

@@ -16,6 +16,9 @@ from routers.get_faq_router import router as get_faq_router
 from routers.delete_faq_router import router as delete_faq_router
 from routers.update_faq_router import router as update_faq_router
 from routers.ticket_router import router as ticket_router
+from fastapi.middleware.cors import CORSMiddleware
+
+
 app=FastAPI()
 
 Base.metadata.create_all(bind=engine)
@@ -40,4 +43,13 @@ app.include_router(ticket_router)
 
 
 app.include_router(logout_router)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 

@@ -9,8 +9,8 @@ def new_password(token,password,db):
     if not user:
         raise HTTPException(status_code=401,detail="invalid token")
     
-    if user.expire_at is None or datetime.now(timezone.utc)>user.reset_token_expire_at:
-        raise HTTPException(status_code=401,detail="token is expired")
+    if user.reset_token_expire_at is None or datetime.now(timezone.utc) > user.reset_token_expire_at:
+        raise HTTPException(status_code=401, detail="token is expired")
     
     #new password should not be same as old
     if verify_password(password,user.password):
