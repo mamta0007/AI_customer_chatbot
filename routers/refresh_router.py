@@ -8,5 +8,5 @@ router=APIRouter()
 
 @router.post("/refresh")
 def referesh_api(request:Token_object,db:Session=Depends(get_db)):
-    return refresh_token(request.token,db)
+    return refresh_token(request.refresh_token,db)
     

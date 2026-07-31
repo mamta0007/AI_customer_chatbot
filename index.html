@@ -75,9 +75,9 @@
       <!-- Login -->
       <form class="tab-panel active" id="loginForm" data-panel="login">
         <label>Email</label>
-        <input type="email" name="email" required placeholder="you@company.com" />
+        <input type="email" name="email" required placeholder="you@company.com" autocomplete="email" />
         <label>Password</label>
-        <input type="password" name="password" required placeholder="••••••••" />
+        <input type="password" name="password" required placeholder="••••••••" autocomplete="current-password" />
         <button type="submit" class="primary-btn wide">Log in</button>
         <p class="form-msg" id="loginMsg"></p>
       </form>
@@ -160,6 +160,12 @@
       <div class="view-head">
         <h2>FAQs</h2>
         <button id="refreshFaqs" class="ghost-btn">Refresh</button>
+      </div>
+
+      <div class="inline-form">
+        <input type="text" id="faqCategoryFilter" placeholder="Filter by category (optional)" />
+        <button id="applyFaqFilter" class="ghost-btn">Filter</button>
+        <button id="clearFaqFilter" class="ghost-btn">Clear</button>
       </div>
 
       <form class="inline-form" id="faqForm">

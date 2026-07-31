@@ -72,17 +72,33 @@
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
 
     if (!res.ok) {
-      const message = (data && (data.detail || data.message)) || res.statusText || "Request failed";
-      throw new Error(typeof message === "string" ? message : JSON.stringify(message));
+      const message = formatApiError(data, res.statusText);
+      throw new Error(message);
     }
     return data;
+  }
+
+  function formatApiError(data, fallback) {
+    const detail = data && data.detail;
+    if (!detail) return fallback || "Request failed";
+    if (typeof detail === "string") return detail;
+    // FastAPI/Pydantic validation errors: array of {loc, msg, type}
+    if (Array.isArray(detail)) {
+      return detail
+        .map((d) => {
+          const field = Array.isArray(d.loc) ? d.loc[d.loc.length - 1] : "field";
+          return `${field}: ${d.msg || "invalid value"}`;
+        })
+        .join(" · ");
+    }
+    return JSON.stringify(detail);
   }
 
   async function tryRefresh() {
     try {
       const data = await api("/refresh", {
         method: "POST",
-        body: { token: state.refreshToken },
+        body: { refresh_token: state.refreshToken },
         auth: false,
       });
       if (data && data.access_token) {
@@ -119,6 +135,7 @@
     appShell.hidden = true;
     whoBox.hidden = true;
     authScreen.hidden = false;
+    el("loginForm").reset();
   }
 
   // ============================================================
@@ -218,8 +235,21 @@
     node.className = "form-msg" + (kind ? " " + kind : "");
   }
 
-  el("loginForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
+  function withBusyButton(form, fn) {
+    return async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button[type="submit"]');
+      const original = btn ? btn.textContent : null;
+      if (btn) { btn.disabled = true; btn.textContent = "Please wait…"; }
+      try {
+        await fn(e);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = original; }
+      }
+    };
+  }
+
+  el("loginForm").addEventListener("submit", withBusyButton(el("loginForm"), async (e) => {
     const f = new FormData(e.target);
     setMsg("loginMsg", "Logging in…");
     try {
@@ -238,10 +268,9 @@
     } catch (err) {
       setMsg("loginMsg", err.message, "error");
     }
-  });
+  }));
 
-  el("registerForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
+  el("registerForm").addEventListener("submit", withBusyButton(el("registerForm"), async (e) => {
     const f = new FormData(e.target);
     setMsg("registerMsg", "Creating account…");
     try {
@@ -260,10 +289,9 @@
     } catch (err) {
       setMsg("registerMsg", err.message, "error");
     }
-  });
+  }));
 
-  el("forgotForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
+  el("forgotForm").addEventListener("submit", withBusyButton(el("forgotForm"), async (e) => {
     const f = new FormData(e.target);
     setMsg("forgotMsg", "Sending…");
     try {
@@ -276,10 +304,10 @@
     } catch (err) {
       setMsg("forgotMsg", err.message, "error");
     }
-  });
+  }));
 
   el("logoutBtn").addEventListener("click", async () => {
-    try { await api("/logout", { method: "POST" }); } catch (e) { /* ignore */ }
+    try { await api("/logout", { method: "POST", body: { refresh_token: state.refreshToken } }); } catch (e) { /* ignore */ }
     exitApp();
     showToast("Logged out");
   });
@@ -305,7 +333,7 @@
 
   const messages = el("messages");
 
-  function addMessage({ role, text, source, ticketId }) {
+  function addMessage({ role, text, source, ticketId, score }) {
     const empty = messages.querySelector(".empty-state");
     if (empty) empty.remove();
 
@@ -316,6 +344,10 @@
       const stamp = document.createElement("span");
       stamp.className = "stamp " + source.toLowerCase();
       stamp.textContent = source;
+      if (state.user.role === "admin" && typeof score === "number") {
+        stamp.textContent += ` · ${score.toFixed(2)}`;
+        stamp.title = "Similarity score (visible to admins only)";
+      }
       wrap.appendChild(stamp);
     }
 
@@ -350,6 +382,7 @@
         text: data.answer || "No answer returned.",
         source: data.source || "AI",
         ticketId: data.ticket_id || null,
+        score: data.score,
       });
       if (data.ticket_id) showToast("A support ticket was created for this issue.");
     } catch (err) {
@@ -423,11 +456,12 @@
   // Admin — FAQs
   // ============================================================
 
-  async function loadFaqs() {
+  async function loadFaqs(category) {
     const list = el("faqList");
     list.innerHTML = '<p class="hint">Loading…</p>';
     try {
-      const data = await api("/show-faq");
+      const query = category ? `?category=${encodeURIComponent(category)}` : "";
+      const data = await api(`/show-faq${query}`);
       const faqs = Array.isArray(data) ? data : data.faqs || [];
       if (!faqs.length) {
         list.innerHTML = '<p class="hint">No FAQs yet.</p>';
@@ -505,7 +539,12 @@
       list.innerHTML = `<p class="hint">Couldn't load FAQs: ${escapeHtml(err.message)}</p>`;
     }
   }
-  el("refreshFaqs").addEventListener("click", loadFaqs);
+  el("refreshFaqs").addEventListener("click", () => loadFaqs(el("faqCategoryFilter").value.trim()));
+  el("applyFaqFilter").addEventListener("click", () => loadFaqs(el("faqCategoryFilter").value.trim()));
+  el("clearFaqFilter").addEventListener("click", () => {
+    el("faqCategoryFilter").value = "";
+    loadFaqs();
+  });
 
   el("faqForm").addEventListener("submit", async (e) => {
     e.preventDefault();
